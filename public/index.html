@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F1ECE1">
+  <title>岁页 YEARPAGE · 2026 年度类型报告 · 五维自评</title>
+  <meta name="description" content="24 / 40 / 60 道具体行为陈述，用 7 级同意刻度作答。参考 16Personalities 五维框架（非官方）：Mind、Energy、Nature、Tactics、Identity 各得 0–100 连续分值与 3 个子面向，合成带 -A / -T 后缀的 32 种类型代号，附类型解读、判词、优势、盲点、每维作答证据与 2027 建议。中英双语，可保存 2160×2700 海报与 Word 报告。">
+  <meta property="og:title" content="岁页 YEARPAGE · 2026 年度类型报告">
+  <meta property="og:description" content="五条刻度，量出你的 2026。参考 16Personalities 五维框架的自评量表（非官方）：24 / 40 / 60 句具体行为陈述，7 级同意刻度，得出五维分值、15 子面向、带 -A / -T 的类型代号与 2027 建议，生成印刷级海报与 Word 报告。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/fraunces-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/noto-serif-sc-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/noto-sans-sc-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-screen="cover">
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="brand" type="button" data-action="home" aria-label="岁页 YEARPAGE">
+        <span class="brand-cn" id="brandCn">岁页</span>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-en" id="brandEn">YEARPAGE</span>
+      </button>
+      <div class="header-right">
+        <button class="header-link" id="howBtn" type="button" data-action="how">推导说明</button>
+        <button class="lang-toggle" type="button" data-action="toggle-lang" aria-label="切换语言 / Switch language">
+          <span class="lang-opt is-active" data-lang="zh">中</span>
+          <span class="lang-opt" data-lang="en">EN</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="container" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div class="container foot-inner">
+      <div class="foot-main">
+        <p class="foot-brand" id="footBrand">岁页 YEARPAGE · 2026 年度报告</p>
+        <p class="foot-meta" id="footMeta">答案只在本机 · 中英双语 · 可导出 PNG 与 Word</p>
+      </div>
+      <div class="foot-side">
+        <p class="foot-tagline" id="footTagline">一份由五维自评推导的 2026 年度类型报告。</p>
+        <button class="header-link" id="footHow" type="button" data-action="how">推导说明</button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+
+  <noscript>
+    <div class="noscript">请启用 JavaScript 来填写 2026 年度报告 / Please enable JavaScript to take the 2026 annual review.</div>
+  </noscript>
+
+  <script src="/data.js"></script>
+  <script src="/rules.js"></script>
+  <script src="/poster.js"></script>
+  <script src="/docx.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

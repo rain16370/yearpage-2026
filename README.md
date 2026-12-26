@@ -8,6 +8,125 @@
 
 ---
 
+## 0. 项目记忆（PROJECT MEMORY）
+
+> 给下一位接手的人：这一节记录项目从哪来、为什么长成现在这样、怎么跑、怎么测、怎么部署、踩过哪些坑。后面第 1–10 节是当前版本的规格说明。
+
+### 0.1 一句话定位
+一个**纯静态、零后端、零第三方运行时依赖**的中英双语年度类型报告网页：用户用 7 级同意刻度回答 24 / 40 / 60 句具体行为陈述，系统按五维 + 15 子面向的确定性规则算出带 `-A / -T` 后缀的 32 种类型代号，生成分节报告、2160 × 2700 印刷感海报、可编辑的 2027 目标、`.docx` 报告与可复现的分享链接。
+
+- 线上地址：`https://2026-report.traesite.cn`（站点 ID `37rx3jg6pe6fo9v3qvr`，StaticWeb）
+- 当前部署：`dep_6b2f3479efb1a8170cb615bc`（静态资源 1,024,988 字节 ≈ 1001 KB）
+- 代码全部在 `public/`，直接托管这一层即可运行。
+
+### 0.2 迭代时间线
+| 轮次 | 用户诉求 | 关键改动与决策 |
+|---|---|---|
+| 第一轮 | 2026 年度报告网页：问卷 → 海报可下载，中英双语，微信登录 + 游客，海报随机形容词 + 2027 寄语 + 头像，PNG 下载（iOS / 微信长按），纯前端优先并部署 | 做出完整 SPA + Canvas 海报 + 微信网页授权（当时有 `server.mjs` 服务端）+ 游客模式；确立低饱和纸色 + 单强调色的印刷语言。 |
+| 第二轮 | 三档题量（5–6 / 10 / 16–18），参考 B 站 / 网易云 / 支付宝 / Spotify 年度报告叙事；2027 目标（2–3 个含期限/衡量）进海报与导出；零依赖导出 `.docx`；公众号接入指南 | 引入章节过场、年度账单卡、目标推荐与手打目标；用 stored ZIP + 手写 WordprocessingML 实现零依赖 `.docx`；归档 `微信接入指南.md`。 |
+| 第三轮 | 彻底取消微信接入并静态化；扩题到 8 / 14 / 22；UI 与海报质感升级（自托管中文衬线/无衬线、印刷语言、2160×2700、字体加载、真印刷纹理）；答案与心情由系统按行为选择自动推导并给依据；2027 目标系统推荐 6 选 2–3 | 删除 `server.mjs` / `package.json` / `build.sh` / `run.sh` / `.env.example` 与全部 OAuth 路由，改 StaticWeb；自托管 Fraunces + Instrument Sans + Noto Serif/Sans SC 子集；新增规则引擎（当时 4 维、8 archetype、8 情绪）；分享 v3；改域名前缀 `2026-report`。 |
+| 第四轮 | 用户反馈「太主观了」，要求更像 MBTI：四维行为倾向模型（E/I、S/N、T/F、J/P）、每题挂维度与权重、结果页四维条 + 代号 + 解读 + 强项/盲点 + 证据列表、海报代号最显眼、16 型双语库、一致性校验与摇摆表述 | 引入连续分值（0–100 = 右极百分比）与 `tanh` 压缩；对每题每维做**选项均值中心化**消除选项数量偏置；16 型完整双语库（名称/判词/形容词/解读/优势/盲点/建议/关键词/情绪/目标加成）；每维证据引用所选选项与权重；摇摆带 43–57。 |
+| 第五轮（当前） | 参考 `16personalities.com/profiles/entj-t/m/86dasjkse` 学结构与问法后重做：陈述句 + 7 级同意刻度（中立居中、一屏一题、左右键/点击、进度条）、五维 + 子面向、`-A / -T` 后缀、概览/五维条/子面向/优势/盲区/建议的分层报告、题量约 24 / 40 / 60、保留稳定性/摇摆/类型驱动与海报要求 | 全部 60 句陈述原创重写（每维 12 句，3 子面向 × 4 句，2 正 2 反键控）；改为 Likert 连续作答与连续进度条；新增 Identity 维与 A/T 身份层；32 种代号；结果页重排为分卡 + 折叠证据；海报五维条 + 含后缀代号；分享 v4；`.docx` 9 节；字体子集重生成。 |
+
+### 0.3 关键设计决策（为什么这么做）
+1. **结论必须确定，随机只做版式**：分值、落点、代号、子面向、情绪、关键词、形容词、建议、目标只由答案与题量决定；种子只影响海报版式/配色/编号。这样同一份答案重复生成永远得到同一个类型，分享链接也能 100% 复现。
+2. **连续分而不是二选一**：`score = round(50 + 50·tanh(mean / 2.6))`，`mean` 是某维已答题的有符号均值（`-3..3`，反向题取负）。`+1 → 68%`、`+2 → 82%`、`+3 → 91%`，与题量无关，短档不会因为题少而失真。
+3. **摇摆不硬判**：`|score - 50| <= 7` 记 `swing`（43–57），界面标牌、说明、判词都用「摇摆」措辞；代号按略偏一侧计入，同时在结果页列出摇摆维度。`>= 20` 记「明显」，其余「偏向」。
+4. **子面向是解释层**：每维 3 个子面向；`pushes = 子面向与维度落点同侧 && 子面向强度 > 7`，按强度排序汇总成「推向 X 的子面向：…」；子面向明细同时展示全部 3 条，不隐藏反向项。
+5. **类型 + 身份 + 强度共同决定内容**：16 型库提供名称/判词/解读/3 形容词/3 优势/3 盲点/3 建议/2 关键词/2 情绪偏好/目标加成；A/T 身份层提供判词、解读、1 形容词、1 优势、1 盲点、1 建议、1 关键词。形容词 = 身份 1 + 类型 2；优势/盲点/建议 = 类型 3 + 身份 1。情绪按类型偏好 + 前四维平均清晰度选，再按 Identity 字母与强度映射到更紧/更松的对应情绪（无随机）。
+6. **海报随机但受气质约束**：NT → editorial/night/riso + mist/slate/ivory；NF → editorial/ticket/riso + oat/blush/ivory；SJ → editorial/ticket + oat/ivory/mist；SP → riso/ticket/night + blush/slate/oat；`night` 版式固定墨黑纸。这样「随机」不会跑出和类型气质冲突的视觉。
+7. **纯静态**：第三轮起彻底移除服务端与微信 OAuth；没有账号、没有 Cookie、没有上传；答案与照片只存 `localStorage["yearpage.v1"]`。旧分享 v1–v3 不解析，旧本地字符串答案在读取时清洗忽略。
+8. **零依赖 `.docx`**：stored（无压缩）ZIP + 手写 WordprocessingML，浏览器本地生成；微信内置浏览器不支持直接下载 `.docx`，因此弹窗给出「在浏览器打开」与「复制纯文字版」。
+9. **中文子集字体**：用 fontTools 按站内最终文案（`public/*.js` + `index.html` + `styles.css`）收集字符集后重新子集化三套中文字体；改文案后必须重跑子集，否则新字会回退系统字体。
+
+### 0.4 代码地图与数据契约
+| 文件 | 职责 | 关键函数 / 导出 |
+|---|---|---|
+| `public/data.js` | 内容模型：7 级刻度、60 句陈述、五维 + 15 子面向、三档题量、6 套配色、4 版式、全部中英 UI 文案 | `YP_DATA = { tiers, tierQuestions, questions, dimensions, scale, palettes, styles, ui }` |
+| `public/rules.js` | 五维计分、子面向、证据、类型库、身份层、情绪、关键词、目标、判词 | `YP_RULES = { derive, recommendGoals, computeDims, goalInfo, findQ, scaleLabel, TYPE_LIBRARY, TEMPERAMENTS, IDENTITY_LAYER, DIM_KEYS }` |
+| `public/poster.js` | Canvas 印刷海报（逻辑 1080×1350 → 输出 2160×2700），4 版式 × 气质约束 | `YP_POSTER = { buildSpec, render, sampleState, avatarIds, ... }` |
+| `public/docx.js` | 零依赖 `.docx`（9 节）+ 纯文字版 | `YP_DOCX = { build, plainText, filename }` |
+| `public/app.js` | 状态机（cover / identity / tier / quiz / goals / generating / result / shared）、Likert 交互与键盘、结果页、分享 v4、PNG/Word 导出、保存弹窗、上传照片 | — |
+| `public/styles.css` | 设计 token（纸色、墨色、强调色、发丝线）、Likert 刻度、五维报告、移动端适配 | — |
+| `public/index.html` | 单页外壳、meta、字体预加载、脚本顺序 `data → rules → poster → docx → app` | — |
+| `public/fonts/` | 自托管字体：Fraunces（正/斜）、Instrument Sans（正/斜）、Noto Serif SC 600、Noto Sans SC 400/500（中文子集 woff2） | — |
+| `微信接入指南.md` | 历史归档：说明微信 OAuth 已在第三轮整体移除，不要按旧文档重接 | — |
+
+**题目数据形状**（`questions` 60 条，`q1..q60`）：
+```js
+{ id:'q1', dim:'mind', seq:1, facet:'social', key:'right', text:{ zh:'…', en:'…' } }
+// dim ∈ mind/energy/nature/tactics/identity；seq 1..12 为该维内序号
+// 每维 12 句：子面向模式 [0,1,1,2,2,0,0,1,1,2,2,0]；奇数 seq 同意→右极(key='right')，偶数 seq 同意→左极(key='left')
+```
+**三档抽取**：`light` = 每维 `seq<=5`（Identity 为 `<=4`）→ 24 题；`normal` = 每维 `seq<=8` → 40 题；`deep` = 全部 60 题。题池按「轮次 × 五维」交错排列，避免同维连出。
+
+**`derive(state)` 输出（结果页/海报/docx 共用）**：
+```js
+{
+  lang, seed, seedCode, tier,
+  code:'INFP-A', code4:'INFP', typeName, typeNameZh, typeNameEn,
+  identityLetter, identityName, identityDesc, identityVerdict, identityAdj,
+  temperament, temperamentName, temperamentDesc,
+  type:{ code, code4, name, nameZh, nameEn, temperament, temperamentName, temperamentDesc,
+         identityName, identityDesc, identityVerdict, verdict, desc,
+         adjectives[3], strengths[4], blindspots[4], advice[4], keywords[3],
+         allowedStyles[], allowedPalettes[] },
+  dims[5]: { key, left, right, leftName, rightName, dimName, leftLabel, rightLabel,
+             score, leftPct, rightPct, letter, swing, intensity, strength, n,
+             facets[3]: { key, name, leftName, rightName, score, leftPct, rightPct, letter,
+                          swing, strength, intensity, n, pushes },
+             pushers[], pusherLine },
+  dimsByKey, dimEvidence:{ mind:[{ qid, qno, statement, answer, answerLabel, signed, dir,
+                                  facetKey, facetName, dirLabel }], … },
+  swingKeys[], swingNote, adjective, adjectives[3],
+  emotion:{ id, name, nameZh, nameEn, desc }, keywords[3],
+  typeVerdict, identityVerdict, verdict,
+  goalsRecommended[6]: { id, text, due, why, whyType, selected },
+  goals[2..3]: { id, text, due }
+}
+```
+**本地存储** `localStorage["yearpage.v1"]`：`{ lang, name, avatar, tier, tierChosen, answers:{ qid: -3..3 }, goalIds[], seed, screen, qIndex, … }`；上传照片以 512×512 JPEG dataURL 存在 `avatar`，只存本机。
+**分享链接** `?r=<base64url>`，payload v4：`{ v:4, l:lang, n:name, a:answers, p:presetId, s:seed, t:tier, g:goalIds }`；不含上传照片。
+**海报规格**：`buildSpec` 先 `R.derive`，再按类型 `allowedStyles` / `allowedPalettes` 用种子抽版式与配色；`render(canvas, spec)` 输出 2160×2700；`sampleState(lang)` 是封面示例（目标 INFP-A，60 题 ±1）。
+
+### 0.5 本地开发、测试与常见坑
+```bash
+# 本地预览（必须后台运行，避免随 shell 退出被杀）
+cd public && python3 -m http.server 8123 --bind 127.0.0.1
+```
+- **无头验收环境**：Playwright（`playwright-core`）+ Chrome `/opt/google/chrome/google-chrome`（不是 `/usr/local/bin`）；移动端用 390×844 视口 + iPhone UA。验收脚本思路：`flow` 覆盖三档 × 中英 × 桌面/移动，检查 5 维/15 子面向/5 证据折叠/无 NaN/海报 2160×2700/换海报不改代号与分值/分享复现/PNG 与 docx 下载/改目标；`posters` 遍历 32 代号 × 中英全量渲染；`live` 对线上跑一遍并检查字体与静态资源。
+- **字体子集重生成**（改任何中文文案后必做）：
+```bash
+# 1) 收集 public/*.js + index.html + styles.css 的全部字符 + ASCII + 常用符号 → /tmp/charset.txt
+# 2) 源字体（Noto CJK SubsetOTF SC）：NotoSerifSC-SemiBold.otf / NotoSansSC-Regular.otf / NotoSansSC-Medium.otf
+PYTHONPATH=/tmp/ft python3 -m fontTools.subset <src.otf> --text-file=/tmp/charset.txt \
+  --flavor=woff2 --layout-features='*' --output-file=public/fonts/<name>.woff2 --no-hinting --desubroutinize
+```
+- **`.docx` 验收**：`unzip -l` 看结构；`soffice --headless --convert-to pdf` 转 PDF；`pdftotext` 检查 01–09 节与无 NaN。
+- **踩过的坑**：
+  - 四维初版类型分布严重偏斜（INFP 27%、ESTP 0.3%），原因是每题各维权重选项均值非零 → 对每题每维做选项均值中心化后 16 型全覆盖；第五轮改 Likert 后每子面向严格 2 正 2 反，天然对称。
+  - 旧版随机种子参与内容选择导致「同答案不同结论」→ 把随机彻底赶到版式/配色/编号层。
+  - 第三轮删服务端后忘记改部署类型会 404 → 必须 `--type static-web` 上传 `public/`；部署前先 `sites resolve --url` / `sites get` / `deployments list` 确认无进行中的部署。
+  - 微信 / iOS 不能直接下载 PNG 或 `.docx` → 保留长按保存弹窗与「在浏览器打开 / 复制纯文字版」。
+  - 参考站 `16personalities.com` 的 profile 页与测试页对自动化有 Cloudflare 人机验证；可通过公开文章页与测试页首屏了解结构与问法，但不要声称官方或复制文案。
+  - 旧分享 v3 与旧本地答案不兼容：分享版本号升到 v4，`sanitizeAnswers` 只收 `-3..3` 数字。
+
+### 0.6 部署手册
+- 工具：`/data/user/plugins/trae-remote-official/deployment/0.0.59/skills/deployment/scripts/trae-deploy`
+- 站点：`37rx3jg6pe6fo9v3qvr`（StaticWeb，`https://2026-report.traesite.cn`；旧地址 `https://37rx3jg6pe6fo9v3qvr.traesite.cn` 首页 404）
+- 步骤：
+  1. `sh "$CLI" sites resolve --url https://2026-report.traesite.cn`、`deployments list --site-id 37rx3jg6pe6fo9v3qvr` 确认状态；
+  2. `DIR=$(mktemp -d /tmp/trae-deploy.XXXXXX)`，`mkdir -p "$DIR/public"`，`cp -R public/. "$DIR/public/"`，`printf '{}' > "$DIR/execution-config.json"`；
+  3. `deployments create --site-id 37rx3jg6pe6fo9v3qvr --type static-web --source-dir "$DIR" --execution-config "$DIR/execution-config.json" --app-tags 123,201,256,267,301 --title … --description …`；
+  4. 轮询 `deployments get --deployment-id …` 到 `success`；
+  5. 所有成功部署后调用一次部署结果卡；线上用 Playwright 跑 `light` 全流程 + 字体检查 + 静态资源 200 + `/api/wechat/status` 404 + 旧地址 404。
+
+### 0.7 已知限制与后续可做
+- 已知限制见第 8 节（短档子面向题少、五维全摇摆的极端作答、微信下载限制、照片不随分享、旧链接不兼容、无后端同步）。
+- 后续可做：把 16 型解读扩成 32 份 A/T 差异化长文；子面向再补第 5 题提高短档粒度；导出 PDF 版海报；PWA 离线；可选的「按维度查看 2026 目标完成度」；a11y 细查（键盘焦点顺序、屏幕阅读器播报刻度）。
+
+---
+
 ## 1. 第五轮改动清单
 
 相对上一版（四维 8 / 14 / 22 题）：
